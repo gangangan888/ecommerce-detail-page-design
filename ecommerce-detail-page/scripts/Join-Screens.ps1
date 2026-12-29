@@ -1,0 +1,61 @@
+#requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$Screens,
+    [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Width,
+    [Parameter(Mandatory)][string]$Output
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+if ([IO.Path]::GetExtension($destination) -ne '.png' -or [IO.File]::Exists($destination)) {
+    throw 'Choose a new .png output path.'
+}
+
+$seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+$images = [Collections.Generic.List[Drawing.Image]]::new()
+$height = 0L
+$canvas = $null
+$graphics = $null
+$temp = "$destination.$([guid]::NewGuid()).tmp"
+try {
+    foreach ($file in $Screens) {
+        $path = (Resolve-Path -LiteralPath $file).ProviderPath
+        if (-not $seen.Add($path)) { throw "Duplicate input: $file" }
+        $image = [Drawing.Image]::FromFile($path)
+        $images.Add($image)
+        if ($image.Width -ne $Width) { throw "Expected width $Width, got $($image.Width): $file" }
+        if (274 -in $image.PropertyIdList -and $image.GetPropertyItem(274).Value[0] -ne 1) {
+            throw "Normalize EXIF orientation first: $file"
+        }
+        $height += $image.Height
+    }
+
+    $canvas = [Drawing.Bitmap]::new($Width, [int]$height, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [Drawing.Graphics]::FromImage($canvas)
+    $graphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
+    $top = 0
+    foreach ($image in $images) {
+        # Pixel rectangles keep the joins exact even when source DPI metadata differs.
+        $target = [Drawing.Rectangle]::new(0, $top, $image.Width, $image.Height)
+        $graphics.DrawImage($image, $target, 0, 0, $image.Width, $image.Height, [Drawing.GraphicsUnit]::Pixel)
+        $top += $image.Height
+    }
+    $graphics.Dispose()
+    $graphics = $null
+    $canvas.Save($temp, [Drawing.Imaging.ImageFormat]::Png)
+    $check = [Drawing.Image]::FromFile($temp)
+    try {
+        if ($check.Width -ne $Width -or $check.Height -ne $height) { throw 'Output dimensions differ.' }
+    } finally {
+        $check.Dispose()
+    }
+    [IO.File]::Move($temp, $destination)
+    [pscustomobject]@{ File=$destination; Screens=$images.Count; Width=$Width; Height=$height }
+} finally {
+    if ($graphics) { $graphics.Dispose() }
+    if ($canvas) { $canvas.Dispose() }
+    foreach ($image in $images) { $image.Dispose() }
+    if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+}
