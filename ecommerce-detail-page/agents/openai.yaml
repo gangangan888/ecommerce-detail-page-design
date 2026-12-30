@@ -1,4 +1,4 @@
 interface:
   display_name: "电商详情页作图"
   short_description: "从竞品分析到首屏定稿、逐屏审核、实时拼接长图与商品尺寸复核"
-  default_prompt: "使用 $ecommerce-detail-page 根据商品资料策划详情页，先确认平台和屏数。"
+  default_prompt: "使用 $ecommerce-detail-page 制作商品详情页，先弹出运行模式选择框，之后所有人工选择和审核都用可点击的提示框。"
