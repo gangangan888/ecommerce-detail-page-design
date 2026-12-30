@@ -1,4 +1,4 @@
-# 电商详情页作图 Skill · V2.3
+# 电商详情页作图 Skill · V2.4
 
 用于按商品资料制作电商详情页，包含竞品调研、首屏定稿、逐屏审核、累计长图和成品核对。
 
@@ -20,7 +20,8 @@
 |---|---|---|---|---|
 | 经济 | Astra 中 | Astra 高 | Sol 高 | C 中，其余低 |
 | 均衡 | Astra 高 | Astra 高 | Astra 中 | B、G 低，其余中 |
-| 精细 | Astra 高 | Astra 高 | Astra 高 | 全部高 |
+| 精细 | Astra 高 | Astra 高 | Astra 高 | 全部 Astra 高 |
+| 极致性价比 | Sol 高 | Sol 高 | Sol 高 | 全部 Sol 高 |
 
 Astra 指 GPT-6.3 Astra，Sol 指 GPT-6.2 Sol。低、中、高表示推理强度。
 
