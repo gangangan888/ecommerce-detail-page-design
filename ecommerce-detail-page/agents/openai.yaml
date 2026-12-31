@@ -1,4 +1,4 @@
 interface:
-  display_name: "电商详情页作图"
-  short_description: "从竞品分析到首屏定稿、逐屏审核、实时拼接长图与商品尺寸复核"
-  default_prompt: "使用 $ecommerce-detail-page 制作商品详情页，先弹出运行模式选择框，之后所有人工选择和审核都用可点击的提示框。"
+  display_name: "电商详情页设计 · V3.0 Beta"
+  short_description: "从竞品分析、可编辑框架到逐屏生图、累计长图审核与成品交付"
+  default_prompt: "使用 $ecommerce-detail-page 制作商品详情页。先弹框选择运行模式，引导我确认主对话模型，后续逐屏生成并等我确认。"

@@ -3,8 +3,7 @@
 param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$Screens,
     [Parameter(Mandatory)][ValidateRange(1, 65535)][int]$Width,
-    [Parameter(Mandatory)][string]$Output,
-    [ValidateRange(1,65535)][int]$ReviewScreen
+    [Parameter(Mandatory)][string]$Output
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,21 +32,6 @@ try {
         $height += $image.Height
     }
 
-    $seams = @()
-    if ($PSBoundParameters.ContainsKey('ReviewScreen')) {
-        if ($ReviewScreen -gt $images.Count) { throw 'ReviewScreen exceeds screen count.' }
-        $offset = 0
-        for ($j = 1; $j -lt $images.Count; $j++) {
-            $offset += $images[$j-1].Height
-            if ($j -ne $ReviewScreen -and ($j+1) -ne $ReviewScreen) { continue }
-            $above = [int][Math]::Ceiling($images[$j-1].Height / 4.0)
-            $below = [int][Math]::Ceiling($images[$j].Height / 4.0)
-            $file = [IO.Path]::ChangeExtension($destination, "seam-$j-$($j+1).png")
-            if ([IO.File]::Exists($file)) { throw "Seam file exists: $file" }
-            $seams += [pscustomobject]@{ File=$file; Top=($offset-$above); Height=($above+$below) }
-        }
-    }
-
     $canvas = [Drawing.Bitmap]::new($Width, [int]$height, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $graphics = [Drawing.Graphics]::FromImage($canvas)
     $graphics.CompositingMode = [Drawing.Drawing2D.CompositingMode]::SourceCopy
@@ -67,17 +51,8 @@ try {
     } finally {
         $check.Dispose()
     }
-    foreach ($seam in $seams) {
-        $rect = [Drawing.Rectangle]::new(0, $seam.Top, $Width, $seam.Height)
-        $crop = $canvas.Clone($rect, $canvas.PixelFormat)
-        try {
-            $stream = [IO.File]::Open($seam.File, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
-            try { $crop.Save($stream, [Drawing.Imaging.ImageFormat]::Png) }
-            finally { $stream.Dispose() }
-        } finally { $crop.Dispose() }
-    }
     [IO.File]::Move($temp, $destination)
-    [pscustomobject]@{ File=$destination; Screens=$images.Count; Width=$Width; Height=$height; Seams=@($seams | ForEach-Object { $_.File }) }
+    [pscustomobject]@{ File=$destination; Screens=$images.Count; Width=$Width; Height=$height }
 } finally {
     if ($graphics) { $graphics.Dispose() }
     if ($canvas) { $canvas.Dispose() }
